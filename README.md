@@ -1,11 +1,31 @@
-# Sati 1.0
+# Sati 1.1
 
-A personal meditation timer and practice library. The app is static and needs no build or Sati account. The app works at a domain root or under a GitHub Pages repository path.
+A personal meditation timer, practice library and haiku journal. The app is static and needs no build or Sati account. The app works at a domain root or under a GitHub Pages repository path.
+
+## Update from 1.0
+
+1. Back up your current practice in **Settings → Backup and restore → Download backup**. Keep this JSON file private.
+2. Replace the old site files in the same GitHub Pages repository and published folder with all the extracted contents of this ZIP. Upload the new JavaScript and stylesheet files along with the assets. Leave your existing site data in the browser.
+3. Open your usual site address online and allow the update to download. Close every Sati window, including the installed app, and reopen it. Check for **Mindfulness → Haiku**. If the old version appears, refresh while online, check **Settings** for the update message, and close all windows once more.
+4. Sati reads 1.0 history, settings, presets and bookmarks automatically in the same browser at the same address. Restoring an earlier 1.0 backup also keeps any haiku entries already on the device. A new 1.1 backup contains your whole journal including revisions and replaces the destination journal when restored. Use 1.1 for these backups.
+
+## Write a haiku
+
+Open **Mindfulness → Haiku**. Bookmark the site address ending in `/#haiku` for quick access or look for the journal shortcut on supported launchers.
+
+- **Capture fragment** saves a few words or an observation. Open the fragment and choose **Start haiku** to make a draft with a copy of the text and details. The fragment stays in your journal.
+- **Write haiku** opens three lines. Press Enter to advance a line, or paste three lines into the empty first line. Use as many lines as the poem needs. The optional counter estimates English syllables and can be wrong. There is no required count.
+- **Details & notes** holds the location, weather, season and inspiration. You supply any place information yourself. **Season words** offers Japanese kigo and prairie observations. Within the editor, tap a word to append it to the last line you selected.
+- **Writing guide** has an original example and short exercises on observation, the cut, juxtaposition, seasonal associations, rhythm and revision.
+- The app saves as you write. **Done** closes your entry. **Mark complete** moves a poem from Drafts to Completed. **Reopen draft** lets you change its status again. Poetry is kept separate from meditation durations and streaks.
+- **Versions** keeps prior work as you reopen and revise. Use **Save version** before trying an alternative or **Copy to new draft** to work on a separate poem. When you restore a version, Sati keeps the newer writing in the history too.
+- The journal lists newest creations first. Use the bookmark on a poem or fragment to favourite it. Search across your writing, details and notes. Combine status, season and favourite filters.
+- **Export image** previews Willow, Paper and Night layouts. **Download PNG** saves a copy of the poem without your details, notes or revisions. On phones that support it, you can also press and hold the preview to save it.
 
 ## Put it on GitHub Pages
 
 1. Extract the ZIP. Use a dedicated repository or a new folder within one. Keep your personal backup files out of the repository.
-2. Upload the extracted files and the complete `assets` and `audio` folders together. Place `index.html` at the top of the folder you plan to publish. Upload the files themselves, not the ZIP. Include `.nojekyll` when possible.
+2. Upload the extracted files and the complete `assets` and `audio` folders together. Place `index.html` at the top of the folder you plan to publish. Use the extracted contents. Include `.nojekyll` when possible.
 3. In the repository, open **Settings → Pages**. Under **Build and deployment**, choose **Deploy from a branch**. Select the branch with the files, typically `main`, then the corresponding folder, either `/(root)` or `/docs`. Save.
 4. Open the resulting HTTPS address. For a project site, this is usually `https://USERNAME.github.io/REPOSITORY/`. The app can be publicly visible. Sati keeps practice records and settings in the browser. Anyone with access to that browser profile can view the history.
 5. In **Settings**, wait for **Ready offline**. The first visit downloads the app, fonts, artwork, bell and 18 voice cues. Outside reading links require a connection.
@@ -30,17 +50,18 @@ Choose the bell on Today and pick a local time. Download the calendar file and *
 
 ## Back up before moving
 
-**Settings → Backup and restore → Download backup** saves history, presets, saved reflections and settings in a readable JSON file. Keep it private. Moving between browsers, installations, addresses or devices can give you a separate history. Use **Choose backup to restore** at the destination, check the counts, then confirm replacement. A restore replaces the current data in that location. The app does not synchronize across devices. Restoring the saved reminder time does not install a calendar event or alarm.
+**Settings → Backup and restore → Download backup** saves history, presets, saved reflections, the full haiku journal and settings in a readable JSON file. Keep it private. Moving between browsers, installations, addresses or devices can give you a separate history. Use **Choose backup to restore** at the destination, check the counts, then confirm replacement. A 1.1 restore replaces the current data in that location. The app does not synchronize across devices. Restoring the saved reminder time does not install a calendar event or alarm.
 
 ## Files and later changes
 
 - `app.js` handles screens, controls, audio, reminders and local storage.
 - `core.js` holds the schedule, clock, date calculations and backup validation.
+- `haiku.js`, `haiku-art.js`, `poetry.js` and `haiku.css` provide writing, revision history, reference materials and PNG export.
 - `content.js` contains guides, original reflections, gāthās, transcripts and links to background readings.
 - `icons.js`, `sati.css`, `assets/` and `audio/` supply the interface, artwork, fonts and audio.
 - `manifest.webmanifest` and `sw.js` provide installation metadata and offline access. If you change files, revise the cache version in `sw.js` and list any new offline assets there. Publish the files together, then close all Sati windows and reopen online.
 
-The voice prompts and bell were generated for this app and edited for playback. The still life was generated for Sati. Lora and DM Sans are bundled with their SIL Open Font License files. The original practice texts and verses are contemporary adaptations. See **Settings → Practice sources** for reading links.
+The voice prompts and bell were generated for this app and edited for playback. The still life and willow illustration were generated for Sati. Lora and DM Sans are bundled with their SIL Open Font License files. The original practice texts and verses are contemporary adaptations. See **Settings → Practice sources** for reading links.
 
 [GitHub Pages publishing instructions](https://docs.github.com/en/pages/getting-started-with-github-pages/configuring-a-publishing-source-for-your-github-pages-site) · [Android alarm instructions](https://support.google.com/clock/answer/2840926?hl=en) · [Browser screen wake limitations](https://developer.mozilla.org/en-US/docs/Web/API/Screen_Wake_Lock_API)
 

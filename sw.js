@@ -1,6 +1,6 @@
 // Scope the cache to this GitHub Pages path, even if several apps share a domain.
 const prefix='sati-'+self.registration.scope+'-';
-const version=prefix+'24664b953f23';
+const version=prefix+'4316334ae1bf';
 const urls=[
   "./app.js",
   "./assets/bold.woff",
@@ -10,6 +10,7 @@ const urls=[
   "./assets/maskable.png",
   "./assets/sans.woff",
   "./assets/serif.woff",
+  "./assets/willow.webp",
   "./audio/bell.mp3",
   "./audio/cue-00.mp3",
   "./audio/cue-01.mp3",
@@ -31,9 +32,13 @@ const urls=[
   "./audio/cue-17.mp3",
   "./content.js",
   "./core.js",
+  "./haiku-art.js",
+  "./haiku.css",
+  "./haiku.js",
   "./icons.js",
   "./index.html",
   "./manifest.webmanifest",
+  "./poetry.js",
   "./sati.css"
 ];
 const allowed=new Set(urls.map(f=>new URL(f,self.registration.scope).href));

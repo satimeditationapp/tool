@@ -1,3 +1,4 @@
+import {parseWriting,emptyWriting} from './poetry.js';
 import {practices,pauses,lookup} from './content.js';
 export const pad=n=>String(n).padStart(2,'0');
 export const localDay=(d=new Date())=>[d.getFullYear(),pad(d.getMonth()+1),pad(d.getDate())].join('-');
@@ -28,7 +29,7 @@ export function period(log,start,end){
 }
 export const displays=['Timer','Progress','Ensō','Blank'];
 export const newConfig=(id='breath')=>({practice:id,minutes:lookup(id).minutes,opening:true,closing:true,interval:0,voice:0,display:'Timer'});
-export const newData=()=>({format:'sati/1',first:localDay(),theme:'System',awake:true,reminder:'08:00',last:newConfig(),log:[],presets:[],saved:[]});
+export const newData=()=>({format:'sati/2',writing:emptyWriting(),first:localDay(),theme:'System',awake:true,reminder:'08:00',last:newConfig(),log:[],presets:[],saved:[]});
 const range=(n,min,max)=>Number.isSafeInteger(n)&&n>=min&&n<=max;
 export function validConfig(c,short=false){
  return c&&Boolean((short?[...practices,...pauses]:practices).find(p=>p.id===c.practice))&&range(c.minutes,0,1440)&&typeof c.opening==='boolean'&&typeof c.closing==='boolean'&&range(c.interval,0,1440)&&(!c.interval||!c.minutes||c.interval<c.minutes)&&[0,1,2,3,5,10,15].includes(c.voice)&&displays.includes(c.display)&&(!c.voice||practices.some(p=>p.id===c.practice));
@@ -37,7 +38,7 @@ const clean=c=>({practice:c.practice,minutes:c.minutes,opening:c.opening,closing
 export function parseBackup(raw){
  const bad=()=>{throw new Error('Choose a valid Sati backup. Your current records are unchanged.')};
  let p;try{p=JSON.parse(raw)}catch{bad()}
- if(!p||p.format!=='sati/1'||!validDay(p.first)||!['Light','Dark','System'].includes(p.theme)||typeof p.awake!=='boolean'||typeof p.reminder!=='string'||!/^([01]\d|2[0-3]):[0-5]\d$/.test(p.reminder)||!validConfig(p.last))bad();
+ if(!p||!['sati/1','sati/2'].includes(p.format)||!validDay(p.first)||!['Light','Dark','System'].includes(p.theme)||typeof p.awake!=='boolean'||typeof p.reminder!=='string'||!/^([01]\d|2[0-3]):[0-5]\d$/.test(p.reminder)||!validConfig(p.last))bad();
  if(!Array.isArray(p.log)||!Array.isArray(p.presets)||!Array.isArray(p.saved))bad();
  let ids=new Set(),names=new Set();
  let log=p.log.map(l=>{
@@ -49,8 +50,16 @@ export function parseBackup(raw){
   names.add(c.name);return {...clean(c),name:c.name}
  });
  if(!p.saved.every(n=>range(n,0,practices.length*3-1)))bad();
- return {format:p.format,first:p.first,theme:p.theme,awake:p.awake,reminder:p.reminder,log,presets,saved:[...new Set(p.saved)],last:clean(p.last)};
+ const writing=p.format==='sati/1'&&!('writing' in p)?emptyWriting():parseWriting(p.writing);
+ return {format:'sati/2',writing,first:p.first,theme:p.theme,awake:p.awake,reminder:p.reminder,log,presets,saved:[...new Set(p.saved)],last:clean(p.last)};
 }
+// A meditation-only file predates the haiku journal. Preserve writing on restore.
+export function prepareRestore(raw){
+ const records=parseBackup(raw);
+ const source=JSON.parse(raw);
+ return {records,keepWriting:source.format==='sati/1'&&!('writing' in source)};
+}
+export const restoreRecords=(candidate,current)=>candidate.keepWriting?{...candidate.records,writing:current.writing}:candidate.records;
 // Floating local times keep the daily invitation at the chosen clock time.
 export function calendarFile(time,now=new Date(),url=''){
  const start=dateOf(localDay(now)),[h,m]=time.split(':').map(Number);start.setHours(h,m,0,0);

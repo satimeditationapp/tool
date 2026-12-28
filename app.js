@@ -1,6 +1,7 @@
+import {createHaiku} from './haiku.js';
 import {icon as I,enso} from './icons.js';
 import {practices,pauses,verses,lookup,sources,prompts} from './content.js';
-import {pad,localDay,dateOf,shift,clock,span,schedule,summary,period,displays,newConfig,newData,validConfig,validDay,parseBackup,calendarFile,elapsed,limit,nextCue} from './core.js';
+import {pad,localDay,dateOf,shift,clock,span,schedule,summary,period,displays,newConfig,newData,validConfig,validDay,parseBackup,prepareRestore,restoreRecords,calendarFile,elapsed,limit,nextCue} from './core.js';
 const $=s=>document.querySelector(s), main=$('#main'), sheet=$('#sheet'), bar=$('#bar');
 const safe=s=>String(s).replace(/[&<>"']/g,k=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[k]));
 const plural=(n,str)=>n+' '+str+(n===1?'':'s');
@@ -39,8 +40,11 @@ const source=id=>`<a href="${sources[id][1]}" target="_blank" rel="noreferrer">$
 const details=(head,text,op,mark='')=>`<button class="row" data-do="${op}">${mark?tag(mark):''}<span class="grow"><b>${head}</b>${text?`<small>${text}</small>`:''}</span>${I('next',17)}</button>`;
 const toggle=(title,name,on)=>`<label class="toggle"><span>${title}</span><input type="checkbox" role="switch" data-field="${name}" ${on?'checked':''}></label>`;
 const tune=(cfg)=>`<span>${I('clock',18)} ${cfg.minutes?cfg.minutes+' min':'Open-ended'}</span><i></i><span>${I(cfg.voice?'voice':'bowl',19)} ${cfg.voice?'Spoken prompts':cfg.opening||cfg.closing||cfg.interval?'Bells only':'Silent'}</span>`;
+const haiku=createHaiku({state:()=>data.writing,commit:()=>persist(),canWrite:()=>!locked,dialog,closeSheet,say,safe,download});
 function route(){
  let hash=location.hash.slice(1);
+ if(hash==='haiku'){current='mindfulness';tab='haiku';return}
+ if(tab==='haiku')tab='exercises';
  if(!Object.hasOwn(routes,hash))hash='today';
  current=hash;
 }
@@ -61,7 +65,7 @@ function render(){
  if(today!==localDay()){if(selected===today)selected=localDay();if(statsDay===today)statsDay=localDay()}
  today=localDay();route();
  document.body.className='';bar.hidden=false;header();
- document.title='Sati · '+routes[current];
+ document.title='Sati · '+(tab==='haiku'?'Haiku':routes[current]);
  main.innerHTML=`<div class="wrap page">${({today:home,meditate:meditate,mindfulness:mindfulness,history:historyView})[current]()}</div>`;
 }
 function dialog(title,inside,back=null,large=false){
@@ -139,8 +143,8 @@ function pauseGuide(id){
 }
 function mindfulness(){
  return `<div class="page-head"><h1>Mindfulness</h1></div>
- ${chipRow(['Exercises','Gāthās','Saved'],({exercises:'Exercises',verses:'Gāthās',saved:'Saved'})[tab],'section')}
- ${tab==='exercises'?`<p class="intro">Choose a short practice for a pause in your day.</p><div class="tile-list">${pauses.map(p=>`<button class="card tile" data-do="pauseGuide:${p.id}">${tag(p.mark)}<h3>${p.title}</h3><span class="small">${p.minutes} min</span>${I('next',17)}</button>`).join('')}</div>`:
+ <div class="mind-tabs">${chipRow(['Exercises','Gāthās','Haiku','Saved'],({exercises:'Exercises',verses:'Gāthās',haiku:'Haiku',saved:'Saved'})[tab],'section')}</div>
+ ${tab==='haiku'?haiku.view():tab==='exercises'?`<p class="intro">Choose a short practice for a pause in your day.</p><div class="tile-list">${pauses.map(p=>`<button class="card tile" data-do="pauseGuide:${p.id}">${tag(p.mark)}<h3>${p.title}</h3><span class="small">${p.minutes} min</span>${I('next',17)}</button>`).join('')}</div>`:
  tab==='verses'?`<p class="intro">Gāthās are short verses for everyday activities. Try saying a line silently with each breath.</p><div class="tile-list">${verses.map(([t,mark,verse])=>`<article class="card verse">${I(mark,24)}<h3>${t}</h3><p>${verse}</p></article>`).join('')}</div><p class="small">Original verses inspired by ${source('verse')}.</p>`:
  data.saved.length?`<div class="tile-list saved-list">${data.saved.map(key=>{const t=practices[Math.floor(key/3)].thoughts[key%3];return `<button class="card verse" data-do="read:${key}">${I('saved',19)}<h3>${t[0]}</h3><p>${t[1]}</p></button>`}).join('')}</div>`:`<div class="card empty">${I('save',30)}<h2>Saved reflections</h2><p>Use the bookmark on a daily reflection to keep it here.</p>${btn('Go to Today','home')}</div>`}`;
 }
@@ -241,13 +245,14 @@ function settings(){
  <p class="small">${'wakeLock' in navigator?'Keep Sati visible for reliable timing and audio. Battery settings may override this option.':'Screen wake is unavailable in this browser. Adjust your screen timeout before you sit.'}</p></div>
  <div class="rows">${details('Daily reminder','Set up a repeat alert on your phone','reminder','bell')}
  ${details('Install Sati','Use the app offline on this device','install','meditate')}
- ${details('Backup and restore',plural(data.log.length,'session')+' · '+plural(data.presets.length,'preset'),'backup','save')}
+ ${details('Backup and restore',plural(data.log.length,'session')+' · '+plural(data.presets.length,'preset')+' · '+journalCount(data),'backup','save')}
  ${details('Practice sources','Traditions, original writing and audio','about','book')}</div>
  <p class="small" id="cacheText">${cacheState}</p>`)
 }
+const journalCount=d=>d.writing.entries.length+' journal '+(d.writing.entries.length===1?'entry':'entries');
 function backup(){
- dialog('Backup and restore',`<p>History, presets, saved reflections and settings live in this browser on this device. Clearing site data can remove them.</p>
- <div class="note">${plural(data.log.length,'session')} · ${plural(data.presets.length,'preset')} · ${plural(data.saved.length,'saved reflection')}</div>
+ dialog('Backup and restore',`<p>History, presets, saved reflections, your haiku journal and settings live in this browser on this device. Clearing site data can remove them.</p>
+ <div class="note">${plural(data.log.length,'session')} · ${plural(data.presets.length,'preset')} · ${plural(data.saved.length,'saved reflection')} · ${journalCount(data)}</div>
  <p>Keep your JSON backup somewhere private. Anyone with the file can read it.</p>
  <div class="stack">${btn(locked?'Download original data':'Download backup','export','primary full') }${btn('Choose backup to restore','import','sub full')}</div>
  <input type="file" accept="application/json,.json" id="importFile" hidden><p id="fileError" class="error" role="alert"></p>
@@ -286,9 +291,11 @@ sheet.addEventListener('change',async e=>{
  if(f.id==='importFile'&&f.files[0]){
   try{
    const file=f.files[0];if(file.size>15*1024*1024)throw Error();
-   candidate=parseBackup(await file.text());
+   const next=prepareRestore(await file.text());
    if(!f.isConnected||!sheet.open)return;
-   dialog('Restore this backup?',`<p>This backup contains ${plural(candidate.log.length,'session')}, ${plural(candidate.presets.length,'preset')} and ${plural(candidate.saved.length,'saved reflection')}.</p><p>Restoring replaces all current Sati records and settings on this device.</p><div class="actions">${btn('Cancel','back')}${btn('Replace and restore','restore','primary')}</div>`,backup);
+   candidate=next;
+   const {records,keepWriting:legacy}=next;
+   dialog('Restore this backup?',`<p>This backup contains ${plural(records.log.length,'session')}, ${plural(records.presets.length,'preset')}, ${plural(records.saved.length,'saved reflection')}${legacy?'':' and '+journalCount(records)}.</p><p>${legacy?'This earlier backup will replace meditation records and settings. Your current haiku journal will stay on this device.':'Restoring replaces all current records on this device, including your haiku journal, earlier versions and settings.'}</p><div class="actions">${btn('Cancel','back')}${btn('Replace and restore','restore','primary')}</div>`,backup);
   }catch{if($('#fileError'))$('#fileError').textContent='This file could not be read as a Sati backup. Nothing was changed.';f.value=''}
  }
 });
@@ -510,15 +517,24 @@ document.addEventListener('click',e=>{
   case 'testBell':play('bell',.72,button);break;
   case 'duration':$('#minutes').disabled=!i;if(i)$('#minutes').value=i;syncSetup();break;
   case 'display':config.display=arg;syncSetup();break;
-  case 'section':tab=({'Exercises':'exercises','Gāthās':'verses','Saved':'saved'})[arg];render();break;
+  case 'section':
+   if(arg==='Haiku'){location.hash='haiku';break}
+   tab=({'Exercises':'exercises','Gāthās':'verses','Saved':'saved'})[arg];
+   if(location.hash==='#haiku')location.hash='mindfulness';else render();break;
   case 'theme':data.theme=arg;useTheme();persist();for(const b of sheet.querySelectorAll('.chips button'))b.setAttribute('aria-pressed',b===button?'true':'false');break;
   case 'install':install();break;
   case 'prompt':if(installPrompt){installPrompt.prompt();installPrompt=null;install()}break;
   case 'backup':backup();break;
   case 'about':about();break;
-  case 'export':download(locked?localStorage.getItem(KEY):JSON.stringify(data,null,2),'Sati-'+localDay()+'.json','application/json');break;
+  case 'export':download(locked?localStorage.getItem(KEY):JSON.stringify(data),'Sati-'+localDay()+'.json','application/json');break;
   case 'import':$('#importFile').click();break;
-  case 'restore':if(candidate&&persist(candidate,true)){data=candidate;candidate=null;useTheme();closeSheet();selected=statsDay=localDay();render();say('Backup restored.')}else{closeSheet();say('Could not restore. Current records kept.')}break;
+  case 'restore':{
+   const next=candidate&&restoreRecords(candidate,data);
+   if(next&&persist(next,true)){
+    data=next;candidate=null;useTheme();closeSheet();selected=statsDay=localDay();render();say('Backup restored.');
+   }else{closeSheet();say('Could not restore. Current records kept.')}
+   break;
+  }
   case 'todayLog':case 'viewLog':selected=statsDay=arg||localDay();goto('history');break;
   case 'day':selected=statsDay=arg;render();break;
   case 'month':selected=statsDay=changeMonth(selected,i);render();break;
@@ -556,7 +572,7 @@ async function setupOffline(){
  const timer=setTimeout(()=>updateOffline('Still preparing offline access. Reopen online if needed.'),30000);
  function status(){
   if(registration.waiting){clearTimeout(timer);updateOffline('Update ready. Close all Sati windows and reopen to apply.');return}
-  if(registration.active?.state==='activated'){clearTimeout(timer);updateOffline('Ready offline · Guides, bell and voice included.')}
+  if(registration.active?.state==='activated'){clearTimeout(timer);updateOffline('Ready offline · Guides, haiku, bell and voice included.')}
  }
  registration.addEventListener('updatefound',()=>registration.installing?.addEventListener('statechange',status));
  registration.installing?.addEventListener('statechange',status);

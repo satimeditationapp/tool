@@ -7,7 +7,15 @@
   "display": "standalone",
   "theme_color": "#506950",
   "background_color": "#f8f8f3",
-  "description": "A quiet space for meditation, daily reflections and mindful pauses.",
+  "description": "A quiet space for meditation, daily reflections, mindful pauses and writing haiku.",
+  "shortcuts": [
+    {
+      "name": "Haiku journal",
+      "short_name": "Haiku",
+      "url": "./#haiku",
+      "icons": [{"src": "./assets/icon-192.png", "sizes": "192x192", "type": "image/png"}]
+    }
+  ],
   "icons": [
     {
       "src": "./assets/icon-192.png",

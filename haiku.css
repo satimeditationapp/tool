@@ -1,0 +1,161 @@
+/* Haiku shares the practice screens’ type, palette and bottom sheet. */
+.hk{margin-top:25px}
+.hk-banner{isolation:isolate;position:relative;overflow:hidden;border-radius:22px;background:#faf3e8;border:1px solid #eae4d9;padding:38px 40px}
+.hk-banner:before{z-index:-1;content:'';position:absolute;inset:0;background:url(./assets/willow.webp) right center/auto 157% no-repeat;mask-image:linear-gradient(90deg,transparent calc(100% - min(52%,445px)),black calc(100% - min(30%,300px)))}
+.hk-banner h2{font-size:clamp(2rem,3.3vw,2.7rem);letter-spacing:-.045em}
+.hk-banner p{margin-top:9px;color:#586154;font-size:1.05rem}
+.hk-banner .actions{margin-top:27px}
+.hk-banner .sub{border-color:#d8d8c9;background:#fffcf6d9}
+[data-theme=dark] .hk-banner{background:#253129;border-color:var(--edge)}
+[data-theme=dark] .hk-banner:before{filter:invert(1) grayscale(.75) brightness(1.45);mix-blend-mode:screen}
+[data-theme=dark] .hk-banner p{color:var(--muted)}
+[data-theme=dark] .hk-banner .sub{background:var(--paper);border-color:var(--edge)}
+.hk-intro,.hk-grid{display:grid;grid-template-columns:1fr 1fr;gap:18px;margin-top:21px}
+.hk-ref{display:flex;align-items:center;text-align:left;gap:18px;padding:25px 28px}
+.hk-ref strong{display:block;font:400 1.35rem/1.3 Lora,Georgia,serif;letter-spacing:-.032em}
+.hk-ref small{display:block;margin-top:6px;font-size:.96rem;max-width:36ch}
+.hk-foot{text-align:center;margin-top:27px}
+.hk-links,.hk-toolbar,.hk-groups,.hk-date,.hk-extras,.hk-top,.hk-seasons,.hk-words{display:flex;gap:20px;align-items:center}
+.hk-links{flex-wrap:wrap;column-gap:22px;row-gap:0}
+.hk-links .text-link,.hk-extras .text-link{gap:8px}
+.hk-toolbar{justify-content:space-between;margin:24px 0 17px;flex-wrap:wrap;row-gap:4px;border-bottom:1px solid var(--edge)}
+.hk-groups{gap:25px;max-width:100%;flex-wrap:wrap;row-gap:0}
+.hk-groups button{display:block;min-height:48px;border-bottom:2px solid transparent;margin-bottom:-1px;font-size:.98rem;color:var(--muted)}
+.hk-groups [aria-pressed=true]{border-color:var(--deep);color:var(--deep);font-weight:650}
+.hk-find{display:grid;grid-template-columns:minmax(0,1fr) 180px auto;gap:12px}
+.hk-search{position:relative}
+.hk-search svg{position:absolute;left:15px;top:50%;transform:translateY(-50%);color:var(--muted);pointer-events:none}
+.hk-search input,.hk-find select{width:100%;background-color:var(--paper);height:100%;border-radius:13px}
+.hk-search input{padding-left:42px}
+.hk-find [aria-pressed=true],.hk-seasons [aria-pressed=true]{background:var(--soft);border-color:var(--sage);color:var(--deep)}
+.hk-entry{position:relative;display:flex;padding:0}
+.hk-open{display:flex;flex-flow:column;gap:18px;text-align:left;width:100%;min-width:0;padding:25px 28px;overflow-wrap:anywhere;border-radius:inherit}
+.hk-open small{margin-top:auto;display:block}
+.hk-date{gap:7px;font-size:.88rem;padding-right:26px;color:var(--muted)}
+.hk-star{color:var(--sage)}
+.hk-entry .hk-star{position:absolute;right:14px;top:14px}
+.hk-verse,.hk-fragment,.hk-lines input{font:400 1.34rem/1.64 Lora,Georgia,serif;letter-spacing:-.02em;color:var(--ink)}
+.hk-verse{display:block;white-space:pre-wrap;overflow-wrap:anywhere}
+.hk-open .hk-verse{display:-webkit-box;-webkit-line-clamp:6;-webkit-box-orient:vertical;overflow:hidden}
+.hk-none{padding:50px 0;text-align:center;color:var(--muted)}
+.hk-none button{margin:auto}
+.hk-top{justify-content:space-between;margin:-12px -9px 4px 0}
+.hk-lines{padding:6px 0}
+.hk-lines label{display:flex;align-items:center;border-bottom:1px solid var(--edge)}
+.hk-lines label:focus-within{border-color:var(--sage);box-shadow:0 1px var(--sage)}
+.hk-lines input{flex:1;width:100%;padding:12px 1px;border:none;border-radius:0;outline:0;background:transparent;line-height:1.45}
+.hk-lines input::placeholder,.hk-fragment::placeholder{color:var(--muted);opacity:.9}
+.hk-lines output{color:var(--sage);font-variant-numeric:tabular-nums;padding-left:12px;font-size:.95rem}
+.hk-count{margin-top:3px;font-size:.93rem}
+#hk-estimate-note{display:block;margin:2px 0 7px}
+.hk-edit textarea{background:var(--bg);color:var(--ink);padding:13px;width:100%;border:1px solid var(--edge);border-radius:12px;resize:vertical}
+.hk-edit textarea:focus-visible,.hk-info summary:focus-visible,.hk-learn summary:focus-visible{outline:2px solid var(--sage);outline-offset:3px}
+.hk-edit .hk-links{padding-bottom:7px}
+.hk-info,.hk-learn details{border-top:1px solid var(--inner)}
+.hk-info summary,.hk-learn summary{cursor:pointer;padding:14px 0;color:var(--deep);font-weight:600}
+.hk-info{border-bottom:1px solid var(--inner)}
+.hk-fields{display:grid;grid-template-columns:1fr 1fr;gap:14px;padding:2px 0 18px}
+.hk-fields label{display:grid;gap:5px;font-size:.91rem;min-width:0}
+.hk-fields label:first-child,.hk-fields label:last-child{grid-column:1/-1}
+.hk-fields input,.hk-fields textarea,.hk-fields select{font:400 1rem/1.55 DM,Arial,sans-serif}
+.hk-extras{margin:7px -9px 0 0;flex-wrap:wrap;row-gap:0}
+.hk-extras .icon-btn{margin-left:auto;color:var(--muted)}
+.hk-edit .actions{margin-top:16px}
+.hk-edit .actions .primary{flex-grow:1.65}
+.hk-versions section{border-top:1px solid var(--edge);padding:14px 0 4px;margin-top:19px}
+.hk-versions h3,.hk-learn h3{margin:21px 0 12px}
+.hk-versions .hk-verse{margin:6px 0}
+.hk-versions section,.hk-versions p{white-space:pre-wrap;overflow-wrap:anywhere}
+.hk-export :is(canvas,img){display:block;width:100%;height:auto;border-radius:13px;border:1px solid var(--edge)}
+.hk-export .chips{margin:18px auto 0}
+.hk-sample{border-radius:16px;background:#faf3e8 url(./assets/willow.webp) right center/auto 120% no-repeat;padding:27px 24px}
+.hk-sample .hk-verse{color:#242c26}
+.hk-learn summary+p{margin-top:0}
+.hk-seasons,.hk-words{flex-wrap:wrap;gap:7px}
+.hk-seasons button,.hk-words>*{color:var(--deep);border-radius:30px;padding:9px 14px;font-size:.9rem;background:var(--wash)}
+.hk-seasons button{background:var(--paper);border:1px solid var(--edge)}
+.hk-seasons [aria-pressed=true]{background:var(--deep);border-color:var(--deep);color:var(--fg)}
+.hk-words span{padding:6px 12px}
+.hk-learn .small a{line-height:2}
+.hk-learn>a.small{color:var(--deep)}
+.hk-sr{position:absolute;clip-path:inset(50%);width:1px;height:1px;overflow:hidden}
+@media(hover:hover){
+ .hk-ref:hover,.hk-entry:has(.hk-open:hover){border-color:var(--sage)}
+ .hk-words button:hover,.hk-seasons button:hover{background:var(--deep);color:var(--fg)}
+ .hk-groups button:hover{color:var(--deep)}
+ .hk-extras .icon-btn:hover{color:var(--err)}
+}
+@media(max-width:850px){
+ .hk-banner{padding:30px}
+ .hk-banner:before{background-size:auto 129%}
+ .hk-ref{padding:22px;align-items:flex-start;gap:14px}
+ .hk-toolbar{display:flex;flex-direction:column-reverse;align-items:flex-start;row-gap:5px;margin-top:10px}
+ .hk-find{grid-template-columns:minmax(0,1fr) 150px auto}
+}
+@media(max-width:740px){
+ .hk-grid,.hk-intro{grid-template-columns:1fr;gap:14px;margin-top:16px}
+ .hk-links,.hk-extras{gap:0 16px}
+ .hk-open{padding:20px 22px;gap:13px}
+ .hk-entry{padding:0}
+ .hk-entry .hk-star{top:10px;right:8px}
+ .hk-banner{border-radius:18px;padding:26px 21px}
+ .hk-banner:before{background-size:auto 97%;background-position:right top;mask-image:linear-gradient(90deg,transparent 44%,black 74%)}
+ .hk-find{grid-template-columns:1fr 1fr;gap:10px}
+ .hk-search{grid-column:1/-1}
+ .hk-search input{height:45px}
+ .hk-find>.btn{padding-inline:10px;border-radius:13px}
+ .hk-ref{align-items:center}
+ .hk-ref small{max-width:none}
+ .hk-foot{margin:21px auto 0;max-width:36ch}
+ .hk{margin-top:19px}
+}
+@media(max-width:520px){
+ .mind-tabs .chips{width:100%;gap:1px;flex-wrap:wrap}
+ .mind-tabs .chips button{padding:9px 5px;font-size:.925rem}
+ .hk-banner{padding:24px 18px 19px}
+ .hk-banner:before{background-size:auto 76%;mask-image:linear-gradient(90deg,transparent 32%,black 75%)}
+ .hk-banner h2{font-size:clamp(1.63rem,7vw,2rem)}
+ .hk-banner p{max-width:60%;font-size:.98rem;line-height:1.5;margin-top:8px}
+ .hk-banner .actions{margin-top:23px;gap:8px}
+ .hk-banner .btn{flex:auto;font-size:.92rem;padding:10px 8px;gap:6px}
+ .hk-ref{padding:20px 17px}
+ .hk-ref strong{font-size:1.25rem}
+ .hk-ref small{font-size:.91rem;margin-top:4px}
+ .hk-groups{width:100%;justify-content:space-between;gap:0 8px}
+ .hk-groups button{font-size:.92rem}
+ .hk-toolbar .hk-links{width:100%;justify-content:space-between}
+ .hk-sample{background-size:auto 100%;padding:20px 16px}
+ .hk-sample .hk-verse{font-size:1.18rem}
+ .hk-count{margin-top:9px}
+}
+@media(max-width:389px){
+ .hk-banner .btn svg{display:none}
+ .hk-banner .btn{font-size:.89rem}
+ .hk-edit .text-link,.hk-toolbar .text-link,.hk-groups button{font-size:.87rem}
+ .hk-links,.hk-extras{column-gap:12px}
+ .hk-search input{font-size:.96rem;padding-left:36px}
+ .hk-search svg{left:10px}
+ .hk-fields{grid-template-columns:1fr}
+ .hk-sample .hk-verse{font-size:1.08rem}
+ .hk-groups{column-gap:5px}
+}
+@media(max-width:349px){
+ .mind-tabs .chips button{font-size:.86rem;padding-inline:4px}
+ .hk-banner{padding:22px 13px 15px}
+ .hk-banner .actions{gap:6px}
+ .hk-banner .btn{padding-inline:6px}
+ .hk-extras .text-link svg,.hk-edit .actions .btn svg{display:none}
+ .hk-find select{padding-left:8px;padding-right:26px;background-position:calc(100% - 15px) center,calc(100% - 10px) center}
+ .hk-sample{background-position:right -15px center}
+}
+
+.hk-copies{display:flex;flex-wrap:wrap;gap:10px}
+.hk-copies .btn{padding-inline:15px}
+.hk-search input::placeholder,.hk-fields textarea::placeholder{color:var(--muted);opacity:1}
+@media(max-width:740px){
+ .hk-banner:before{mask-image:linear-gradient(to left,black 15%,transparent min(56%,270px)),linear-gradient(black 80%,transparent 97%);mask-composite:intersect}
+}
+@media(max-width:520px){
+ .hk-banner:before{mask-image:linear-gradient(to left,black 20%,transparent min(60%,210px)),linear-gradient(black 66%,transparent 76%);mask-composite:intersect}
+ .hk-copies .btn{padding-inline:10px;font-size:.9rem}
+}
