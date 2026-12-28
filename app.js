@@ -1,7 +1,7 @@
 import {createHaiku} from './haiku.js';
 import {icon as I,enso} from './icons.js';
-import {practices,pauses,verses,lookup,sources,prompts} from './content.js';
-import {pad,localDay,dateOf,shift,clock,span,schedule,summary,period,displays,newConfig,newData,validConfig,validDay,parseBackup,prepareRestore,restoreRecords,calendarFile,elapsed,limit,nextCue} from './core.js';
+import {practices,pauses,verses,lookup,historyItem,sources,prompts,cueFile,reflections} from './content.js';
+import {localDay,dateOf,shift,clock,span,schedule,summary,period,displays,newConfig,newData,validConfig,isRetired,validStored,validDay,parseBackup,prepareRestore,restoreRecords,calendarFile,elapsed,limit,nextCue} from './core.js';
 const $=s=>document.querySelector(s), main=$('#main'), sheet=$('#sheet'), bar=$('#bar');
 const safe=s=>String(s).replace(/[&<>"']/g,k=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[k]));
 const plural=(n,str)=>n+' '+str+(n===1?'':'s');
@@ -36,7 +36,11 @@ const iconButton=(label,op,icon,size=21,extra='')=>`<button title="${label}" ari
 const btn=(text,op,cl='sub',ico='')=>`<button class="btn ${cl}" data-do="${op}">${ico?I(ico,19):''}${text}</button>`;
 const tag=(mark)=>`<span class="tag">${I(mark,23)}</span>`;
 const chipRow=(items,selection,op)=>`<div class="chips">${items.map(s=>`<button aria-pressed="${s===selection}" data-do="${op}:${s}">${s}</button>`).join('')}</div>`;
-const source=id=>`<a href="${sources[id][1]}" target="_blank" rel="noreferrer">${sources[id][0]}</a>`;
+function source(id){
+ const {title,author,url,pages}=sources[id];
+ const publication=url?`<a href="${url}" target="_blank" rel="noreferrer">${title}</a>`:`<cite>${title}</cite> · ${pages}`;
+ return `<span class="practice-source">${author} · ${publication}</span>`;
+}
 const details=(head,text,op,mark='')=>`<button class="row" data-do="${op}">${mark?tag(mark):''}<span class="grow"><b>${head}</b>${text?`<small>${text}</small>`:''}</span>${I('next',17)}</button>`;
 const toggle=(title,name,on)=>`<label class="toggle"><span>${title}</span><input type="checkbox" role="switch" data-field="${name}" ${on?'checked':''}></label>`;
 const tune=(cfg)=>`<span>${I('clock',18)} ${cfg.minutes?cfg.minutes+' min':'Open-ended'}</span><i></i><span>${I(cfg.voice?'voice':'bowl',19)} ${cfg.voice?'Spoken prompts':cfg.opening||cfg.closing||cfg.interval?'Bells only':'Silent'}</span>`;
@@ -98,7 +102,7 @@ function home(){
  <section class="hero">
  <div class="hero-main">
  <div class="kicker">${I('meditate',23)} Suggested practice</div>
- <h2>${p.id==="marks"?"Three marks":p.title}</h2><div class="meta">${tune(cfg)}</div>
+ <h2>${p.title}</h2><div class="meta">${tune(cfg)}</div>
  <div class="actions">${btn('Begin practice','quick','primary','play')}${btn('Customize','custom','ghost','sliders')}</div>
  </div></section>
  <div class="duo">
@@ -110,14 +114,16 @@ function home(){
  ${logs.total?`<section class="todays-log"><div class="section-head"><h2>Today’s sessions</h2><button class="text-link" data-do="todayLog">History</button></div>${logList(logs.rows)}</section>`:''}`;
 }
 function reflect(key){
- const p=practices[Math.floor(key/3)],t=p.thoughts[key%3],saved=data.saved.includes(key);
- dialog(t[0],`<p class="saying">${t[1]}</p><p>${t[2]}</p><div class="note">An original reflection on ${p.title.toLowerCase()}.<br>Further reading · ${source(p.source)}</div>
- <div class="actions">${btn('Explore practice','reflectGuide:'+p.id,'primary') }${btn(saved?'Saved':'Save','keep:'+key,'sub',saved?'saved':'save')}</div>`);
+ const {practice:p,text:t}=reflections[key],saved=data.saved.includes(key);
+ dialog(t[0],`<p class="saying">${t[1]}</p><p>${t[2]}</p>
+ <p class="small">${p?'A Sati reflection · '+p.title:'Saved from an earlier edition of Sati'}</p>
+ <div class="actions">${p?btn('Explore practice','reflectGuide:'+p.id,'primary'):''}${btn(saved?'Saved':'Save','keep:'+key,'sub',saved?'saved':'save')}</div>`);
 }
 function meditate(){
  return `<div class="page-head"><h1>Meditate</h1></div>
  <div class="practice-layout"><div class="card library"><div class="section-head"><h2>Choose a practice</h2></div>
- <div class="rows">${practices.map(p=>details(p.title,p.term,'guide:'+p.id,p.mark)).join('')}</div></div>
+ <p class="practice-intro">In these four Theravāda practices, calm (samatha) and insight (vipassanā) develop together.</p>
+ <div class="rows">${practices.map(p=>details(p.title,p.term+' · '+sources[p.id].author,'guide:'+p.id,p.mark)).join('')}</div></div>
  <aside><section class="card">
  <div class="section-head"><h2>${I('clock',22)}Meditation timer</h2></div>
  <h3 class="recent-title">${lookup(data.last.practice).title}</h3>
@@ -125,19 +131,26 @@ function meditate(){
  <div class="actions">${btn('Start','repeat','primary','play') }${btn('Customize','last','sub','sliders')}</div>
  </section>
  <section class="card"><div class="section-head"><h2>${I('save',21)}Presets</h2>${data.presets.length?iconButton('Create preset','createPreset','plus'):''}</div>
- ${data.presets.length?`<div class="rows">${data.presets.map((c,i)=>`<div class="preset">${details(safe(c.name),lookup(c.practice).title+' · '+(c.minutes?c.minutes+' min':'Open-ended'),'preset:'+i)}${iconButton('Remove preset','delPreset:'+i,'trash',18)}</div>`).join('')}</div>`:`<p class="muted">Save a favourite practice, duration and bell settings for next time.</p>${btn('Create preset','createPreset','sub','plus')}`}
+ ${data.presets.length?`<div class="rows">${data.presets.map((c,i)=>`<div class="preset">${details(safe(c.name),(isRetired(c)?'Choose a new practice':lookup(c.practice).title)+' · '+(c.minutes?c.minutes+' min':'Open-ended'),'preset:'+i)}${iconButton('Remove preset','delPreset:'+i,'trash',18)}</div>`).join('')}</div>`:`<p class="muted">Save a favourite practice, duration and bell settings for next time.</p>${btn('Create preset','createPreset','sub','plus')}`}
  </section></aside></div>`;
 }
-function guide(id){
- const p=lookup(id);
- dialog(p.title,`<div class="accent">${p.term} · ${p.origin}</div><p>${p.about}</p><h3>How to practise</h3>
- <ol>${p.steps.map(t=>`<li>${t}</li>`).join('')}</ol>
- <div class="note">${p.help}</div><p class="small">Further reading · ${source(p.source)}</p>
- <div class="bottom">${btn('Set up meditation','setup:'+p.id,'primary full','sliders')}</div>`,null,true);
+function guide(id,inline=false,returnTo=null){
+ const previous=modalBack;
+ const p=practices.find(item=>item.id===id);
+ if(!p)return;
+ const action=inline?btn('Back to settings','back','primary full'):btn('Set up meditation','setup:'+p.id,'primary full','sliders');
+ dialog(p.title,`<div class="practice-guide">
+  <div class="accent">${p.term} · ${sources[p.id].author}</div>
+  <p>${p.about}</p>
+  <ol role="list">${p.steps.map(([title,line],i)=>`<li><span class="step-number" aria-hidden="true">${i+1}</span><strong>${title}</strong> ${line}</li>`).join('')}</ol>
+  <div class="note">${p.help}</div>
+  <p class="small">${source(p.id)}</p>
+ </div><div class="bottom">${action}</div>`,inline?()=>configure(config,previous):returnTo,true);
 }
 function pauseGuide(id){
  const p=lookup(id);
  dialog(p.title,`<div class="meta">${I('clock',18)} ${p.minutes} min · Mindful moment</div><p class="reading">${p.instruction}</p>
+ <button class="text-link" data-do="pauseSource:${p.id}">${I('book',17)} ${lookup(p.practice).title} guide</button>
  <p class="small">Your usual opening bell, closing bell and display settings apply. A completed pause counts toward your practice history.</p>
  ${btn('Begin '+p.minutes+' min','startPause:'+id,'primary full','play')}`)
 }
@@ -145,13 +158,13 @@ function mindfulness(){
  return `<div class="page-head"><h1>Mindfulness</h1></div>
  <div class="mind-tabs">${chipRow(['Exercises','Gāthās','Haiku','Saved'],({exercises:'Exercises',verses:'Gāthās',haiku:'Haiku',saved:'Saved'})[tab],'section')}</div>
  ${tab==='haiku'?haiku.view():tab==='exercises'?`<p class="intro">Choose a short practice for a pause in your day.</p><div class="tile-list">${pauses.map(p=>`<button class="card tile" data-do="pauseGuide:${p.id}">${tag(p.mark)}<h3>${p.title}</h3><span class="small">${p.minutes} min</span>${I('next',17)}</button>`).join('')}</div>`:
- tab==='verses'?`<p class="intro">Gāthās are short verses for everyday activities. Try saying a line silently with each breath.</p><div class="tile-list">${verses.map(([t,mark,verse])=>`<article class="card verse">${I(mark,24)}<h3>${t}</h3><p>${verse}</p></article>`).join('')}</div><p class="small">Original verses inspired by ${source('verse')}.</p>`:
- data.saved.length?`<div class="tile-list saved-list">${data.saved.map(key=>{const t=practices[Math.floor(key/3)].thoughts[key%3];return `<button class="card verse" data-do="read:${key}">${I('saved',19)}<h3>${t[0]}</h3><p>${t[1]}</p></button>`}).join('')}</div>`:`<div class="card empty">${I('save',30)}<h2>Saved reflections</h2><p>Use the bookmark on a daily reflection to keep it here.</p>${btn('Go to Today','home')}</div>`}`;
+ tab==='verses'?`<p class="intro">Gāthās are short verses for everyday activities. Try saying a line silently with each breath.</p><div class="tile-list">${verses.map(([t,mark,verse])=>`<article class="card verse">${I(mark,24)}<h3>${t}</h3><p>${verse}</p></article>`).join('')}</div><p class="small">Sati’s original verses for everyday mindfulness.</p>`:
+ data.saved.length?`<div class="tile-list saved-list">${data.saved.map(key=>{const t=reflections[key].text;return `<button class="card verse" data-do="read:${key}">${I('saved',19)}<h3>${t[0]}</h3><p>${t[1]}</p></button>`}).join('')}</div>`:`<div class="card empty">${I('save',30)}<h2>Saved reflections</h2><p>Use the bookmark on a daily reflection to keep it here.</p>${btn('Go to Today','home')}</div>`}`;
 }
 
 function logList(rows){
- return `<div class="rows">${rows.slice().sort((a,b)=>b.start-a.start).map(l=>`<div class="log row">${tag(lookup(l.practice).mark)}
- <span class="grow"><b>${lookup(l.practice).title}</b><small>${new Date(l.start).toLocaleTimeString('en-CA',{hour:'numeric',minute:'2-digit'})}</small></span><span class="duration">${span(l.seconds)}</span></div>`).join('')}</div>`;
+ return `<div class="rows">${rows.slice().sort((a,b)=>b.start-a.start).map(l=>`<div class="log row">${tag(historyItem(l.practice).mark)}
+ <span class="grow"><b>${historyItem(l.practice).title}</b><small>${new Date(l.start).toLocaleTimeString('en-CA',{hour:'numeric',minute:'2-digit'})}</small></span><span class="duration">${span(l.seconds)}</span></div>`).join('')}</div>`;
 }
 function changeMonth(day,diff){
  const date=dateOf(day);date.setDate(1);date.setMonth(date.getMonth()+diff);return localDay(date)
@@ -178,7 +191,7 @@ function historyView(){
  <div class="card stats"><div class="section-head"><h2>Summary</h2>${chipRow(['Week','Month'],stats,'stat')}</div>
  <div class="section-head range">${iconButton('Previous period','range:-1','prev',18)}<b>${rangeLabel}</b>${e>=today?disabledNext():iconButton('Next period','range:1','next',18)}</div>
  <h2>${span(group.total)}</h2><p class="small">${plural(group.rows.length,'session')} · ${plural(group.days,'practice day')}</p>
- ${!group.total?`<p class="muted">After a session, you’ll see time by practice here.</p>${btn('Choose a practice','practices','sub','meditate')}`:`<div class="breakdown">${Object.entries(group.totals).sort((a,b)=>b[1]-a[1]).map(([id,n])=>`<div><div class="section-head"><b>${lookup(id).title}</b><span>${span(n)}</span></div><progress aria-label="${lookup(id).title}" value="${n}" max="${group.total}"></progress></div>`).join('')}</div>`}
+ ${!group.total?`<p class="muted">After a session, you’ll see time by practice here.</p>${btn('Choose a practice','practices','sub','meditate')}`:`<div class="breakdown">${Object.entries(group.totals).sort((a,b)=>b[1]-a[1]).map(([id,n])=>`<div><div class="section-head"><b>${historyItem(id).title}</b><span>${span(n)}</span></div><progress aria-label="${historyItem(id).title}" value="${n}" max="${group.total}"></progress></div>`).join('')}</div>`}
  </div></div>`;
 }
 const disabledNext=()=>'<button disabled class="icon-btn" aria-label="No later period">'+I('next',18)+'</button>';
@@ -189,7 +202,7 @@ function choosePractice(recent,pid){
 function configure(c,backto=null){
  const {name,...clean}=c;config={...clean};
  dialog('Session settings',`<form id="setup">
- <label class="field">Practice<select id="practice">${practices.map(p=>`<option value="${p.id}" ${p.id===c.practice?'selected':''}>${p.title}</option>`).join('')}</select></label>
+ <label class="field" for="practice">Practice<select id="practice">${practices.map(p=>`<option value="${p.id}" ${p.id===c.practice?'selected':''}>${p.title}</option>`).join('')}</select></label>
  <button type="button" class="text-link" data-do="instructions">${I('book',17)}Practice guide</button>
  <fieldset><legend>Duration</legend>
  <div class="options">${[5,10,15,20,30,0].map(m=>`<button type="button" data-do="duration:${m}" aria-pressed="${c.minutes===m}">${m||'Open'}</button>`).join('')}</div>
@@ -203,7 +216,7 @@ function configure(c,backto=null){
  <div class="section-head voice"><label for="voice">Spoken prompts</label><button type="button" class="text-link" data-do="testVoice">${I('voice',19)}Listen</button></div>
  <select id="voice">${[0,1,2,3,5,10,15].map(v=>`<option value="${v}" ${c.voice===v?'selected':''}>${v?'Every '+plural(v,'minute'):'Off'}</option>`).join('')}</select>
  <p class="small" id="cueNote"></p>
- <details class="transcript"><summary>Read both prompts</summary><div id="cueLines"></div></details></fieldset>
+ <details class="transcript"><summary>Read the prompts</summary><div id="cueLines"></div></details></fieldset>
  <fieldset><legend>Meditation display</legend>
  <div class="options displays">${displays.map(d=>`<button type="button" data-do="display:${d}" aria-pressed="${c.display===d}">${d}</button>`).join('')}</div>
  <div class="small" id="displayNote"></div></fieldset>
@@ -218,14 +231,15 @@ function syncSetup(){
  $('#minuteField').hidden=open;$('#openHint').hidden=!open;
  for(const b of document.querySelectorAll('[data-do^="duration:"]'))b.setAttribute('aria-pressed',String(Number(b.dataset.do.split(':')[1])===config.minutes&&(open||config.minutes>0)));
  for(const b of document.querySelectorAll('[data-do^="display:"]'))b.setAttribute('aria-pressed',String(b.dataset.do.split(':')[1]===config.display));
- $('#cueNote').textContent=config.voice&&!Number.isFinite(nextCue(config))?'Choose a duration of at least one minute.':config.voice?'First prompt at '+clock(nextCue(config))+' into your session. Two recorded cues alternate. Prompts shift slightly to leave space for bells.':'No spoken guidance. You can preview a cue before deciding.';
- const ix=practices.findIndex(p=>p.id===config.practice)*2;
- $('#cueLines').innerHTML=prompts.slice(ix,ix+2).map(line=>`<p>“${safe(line)}”</p>`).join('');
+ $('#cueNote').textContent=config.voice&&!Number.isFinite(nextCue(config))?'Choose a duration of at least one minute.':config.voice?'First prompt at '+clock(nextCue(config))+' into your session. Three recorded prompts repeat in order. Prompts shift slightly to leave space for bells.':'No spoken guidance. You can preview a cue before deciding.';
+ $('#cueLines').innerHTML=prompts[config.practice].map(line=>`<p>“${safe(line)}”</p>`).join('');
  $('#displayNote').textContent=({'Timer':open?'Shows elapsed time.':'Shows the countdown.','Progress':open?'No numbers. The ring completes one circle each minute.':'A ring fills as you sit. No countdown.','Ensō':'A still ink circle with the clock hidden.','Blank':'The screen goes dark. Tap anywhere to show the controls.'})[config.display];
 }
-function guideInline(){
- const p=lookup(config.practice);
- dialog(p.title,`<div class="accent">${p.term} · ${p.origin}</div><p>${p.about}</p><ol>${p.steps.map(t=>`<li>${t}</li>`).join('')}</ol><div class="note">${p.help}</div><p>${btn('Back to settings','back','primary full')}</p>`,()=>configure(config));
+function chooseReplacement(index){
+ const preset=data.presets[index];
+ if(!preset||!isRetired(preset))return;
+ dialog('Choose a practice',`<p>The practice saved with “${safe(preset.name)}” has been retired. Choose a new one to keep this preset’s duration, bell, voice and display settings.</p>
+ <div class="rows">${practices.map(p=>details(p.title,p.term,'reassign:'+index+':'+p.id,p.mark)).join('')}</div>`);
 }
 sheet.addEventListener('input',e=>{if(e.target.closest('#setup'))syncSetup()});
 const savedPreset=(name)=>data.presets.findIndex(c=>c.name.trim().toLowerCase()===name.trim().toLowerCase());
@@ -246,7 +260,7 @@ function settings(){
  <div class="rows">${details('Daily reminder','Set up a repeat alert on your phone','reminder','bell')}
  ${details('Install Sati','Use the app offline on this device','install','meditate')}
  ${details('Backup and restore',plural(data.log.length,'session')+' · '+plural(data.presets.length,'preset')+' · '+journalCount(data),'backup','save')}
- ${details('Practice sources','Traditions, original writing and audio','about','book')}</div>
+ ${details('Practice sources','Theravāda guides, reflections and audio','about','book')}</div>
  <p class="small" id="cacheText">${cacheState}</p>`)
 }
 const journalCount=d=>d.writing.entries.length+' journal '+(d.writing.entries.length===1?'entry':'entries');
@@ -274,10 +288,11 @@ function install(){
  <p class="small">Open the installed app once online. Wait until Settings shows “Ready offline” before disconnecting. If you switch to a new address or browser, use a backup to bring your history with you.</p>`,settings)
 }
 function about(){
- dialog('Practice sources',`<p>Sati brings together introductory practices from early Buddhism, Theravāda, Sōtō Zen and Plum Village. Each guide names its inspiration.</p>
- <p>The short instructions, reflections, prompts and everyday verses were written for Sati. They are contemporary adaptations. The links below open the original resources online.</p>
- <div class="source-list">${Object.keys(sources).map(k=>source(k)).join('')}</div>
- <h3>About the audio</h3><p>The bell and eighteen spoken cues are AI-generated recordings. Each meditation has its own pair of cues. Both the recordings and the guides are included for offline use.</p><p class="small">Sati 1.0 · Lora and DM Sans are distributed under the SIL Open Font License.</p>`,settings);
+ dialog('Practice sources',`<p>These short guides adapt the teachings below. Calm (samatha) supports seeing clearly (vipassanā), and seeing change helps the mind let go.</p>
+ <div class="source-list">${practices.map(p=>`<div><b>${p.title}</b><br>${source(p.id)}</div>`).join('')}</div>
+ <p class="small">The page numbers refer to the PDF editions. The walking article opens online. You can read all four guides offline.</p>
+ <h3>About the audio</h3><p>Sati’s bell and spoken reminders are AI-generated. Each practice has three optional prompts, written for Sati. The recordings work offline.</p>
+ <p class="small">The reflections, short exercises and everyday verses are original writing. Sati 1.2 · Lora and DM Sans use the SIL Open Font License.</p>`,settings,true);
 }
 function download(content,name,type){
  const a=document.createElement('a'),url=URL.createObjectURL(new Blob([content],{type}));
@@ -304,7 +319,6 @@ window.addEventListener('appinstalled',()=>{installPrompt=null;say('Sati install
 
 // Decode local recordings after a user gesture. A single output avoids overlapping prompts.
 let context, playing, soundGeneration=0, soundBuffers=new Map(), lastPreview='';
-const cueFile=(id,index=0)=>'cue-'+pad(practices.findIndex(p=>p.id===id)*2+index%2);
 function enableAudio(){
  const Audio=window.AudioContext||window.webkitAudioContext;
  if(!Audio)return false;
@@ -368,7 +382,7 @@ function begin(c){
  if(c.opening||c.closing||c.interval||c.voice){
   if(enableAudio()){
    if(c.opening||c.closing||c.interval)cachedAudio('bell');
-   if(c.voice){cachedAudio(cueFile(c.practice));cachedAudio(cueFile(c.practice,1))}
+   if(c.voice)prompts[c.practice].forEach((_,i)=>cachedAudio(cueFile(c.practice,i)));
   }
  }
  rememberSetup(c);stash();sessionView();keepAwake();
@@ -445,16 +459,17 @@ function complete(seconds){
  const done={practice:c.practice,seconds,day:r.day,start:r.start,id:r.id};
  if(!data.log.some(l=>l.id===done.id))data.log.push(done);
  const ok=persist();render();
- dialog('Practice complete',`<div class="complete">${enso}<h3>${lookup(c.practice).title}</h3><p>${span(seconds)} · ${pretty(done.day)}</p>
+ dialog('Practice complete',`<div class="complete">${enso}<h3>${historyItem(c.practice).title}</h3><p>${span(seconds)} · ${pretty(done.day)}</p>
  <p class="small">${ok?'Saved to your practice history.':'Session is in memory only. Export a backup before leaving.'}</p>
  <div class="stack">${btn('Done','close','primary full') }${btn('View history','viewLog:'+r.day,'ghost full')}</div></div>`);
 }
 function restoreRun(){
  let r;try{r=JSON.parse(sessionStorage.getItem(RUN))}catch{return}
- if(!r||typeof r.start!=='number'||!validConfig(r.config,true)||!validDay(r.day)||typeof r.id!=='string'||!Number.isFinite(r.start)||!(r.since===null||Number.isFinite(r.since))||!Number.isFinite(r.base)||data.log.some(l=>l.id===r.id))return;
+ if(!r||typeof r.start!=='number'||!(validConfig(r.config,true)||validStored(r.config))||!validDay(r.day)||typeof r.id!=='string'||!Number.isFinite(r.start)||!(r.since===null||Number.isFinite(r.since))||!Number.isFinite(r.base)||data.log.some(l=>l.id===r.id))return;
  const taken=Math.min(elapsed(r),limit(r));r.base=taken;r.since=null;r.next=nextCue(r.config,taken/1000);
  recover=r;
- dialog('Interrupted practice',`<p>${lookup(r.config.practice).title} · ${span(Math.floor(taken/1000))}</p><p class="small">The timer includes time away while running. Paused time is excluded.</p><div class="stack">${taken<limit(r)?btn('Resume','recover','primary full'):''}${taken>=1000?btn('Save to history','saveRecovered','sub full'):''}${btn('Discard','forget','ghost full')}</div>`);
+ const retired=isRetired(r.config);
+ dialog('Interrupted practice',`<p>${historyItem(r.config.practice).title} · ${span(Math.floor(taken/1000))}</p><p class="small">${retired?'This practice has been retired. You can still save the time you spent on it.':'The timer includes time away while running. Paused time is excluded.'}</p><div class="stack">${!retired&&taken<limit(r)?btn('Resume','recover','primary full'):''}${taken>=1000?btn('Save to history','saveRecovered','sub full'):''}${btn('Discard','forget','ghost full')}</div>`);
 }
 document.addEventListener('visibilitychange',()=>{
  if(document.hidden){if(run)stash();return}
@@ -503,16 +518,25 @@ document.addEventListener('click',e=>{
    break}
   case 'guide':case 'reflectGuide':guide(arg);break;
   case 'pauseGuide':pauseGuide(arg);break;
+  case 'pauseSource':guide(lookup(arg).practice,false,()=>pauseGuide(arg));break;
   case 'startPause':begin({...data.last,practice:arg,minutes:lookup(arg).minutes,interval:0,voice:0});break;
   case 'setup':configure(choosePractice(data.last,arg),()=>guide(arg));break;
   case 'repeat':begin(data.last);break;
   case 'createPreset':case 'last':configure(data.last);break;
-  case 'preset':configure(data.presets[i]);break;
+  case 'preset':if(isRetired(data.presets[i]))chooseReplacement(i);else configure(data.presets[i]);break;
+  case 'reassign':{
+   const original=data.presets[i],practice=button.dataset.do.split(':')[2];
+   if(!isRetired(original)||!practices.some(p=>p.id===practice))break;
+   const revised={...original,practice};
+   data.presets[i]=revised;
+   if(!persist()){data.presets[i]=original;say('Could not update this preset. Check device storage.');break}
+   render();configure(revised);say('Preset updated.');break;
+  }
   case 'delPreset':dialog('Remove preset?',`<p>Remove “${safe(data.presets[i].name)}” from your presets?</p><div class="actions">${btn('Cancel','close')}${btn('Remove','confirmDelete:'+i,'primary')}</div>`);break;
   case 'confirmDelete':data.presets.splice(i,1);persist();closeSheet();render();break;
   case 'savePreset':savePreset();break;
   case 'replacePreset':saveNamed(data.presets[i].name,i);break;
-  case 'instructions':stopSounds();if($('#setup').reportValidity())guideInline();break;
+  case 'instructions':stopSounds();if($('#setup').reportValidity())guide(config.practice,true);break;
   case 'testVoice':play(cueFile(config.practice),.94,button);break;
   case 'testBell':play('bell',.72,button);break;
   case 'duration':$('#minutes').disabled=!i;if(i)$('#minutes').value=i;syncSetup();break;
@@ -552,7 +576,7 @@ document.addEventListener('click',e=>{
     run.next=nextCue(run.config,elapsed(run)/1000);
     if(run.config.voice)enableAudio();else stopSounds();
     stash();sessionView();if(run)say(run.config.voice?'Voice on · every '+plural(run.config.voice,'minute'):'Voice off');break}
-  case 'recover':closeSheet();run=recover;resumeRun();sessionView();break;
+  case 'recover':if(!recover||!validConfig(recover.config,true))break;closeSheet();run=recover;resumeRun();sessionView();break;
   case 'saveRecovered':run=recover;complete(Math.floor(run.base/1000));break;
   case 'forget':stash();closeSheet();break;
  }
@@ -580,4 +604,3 @@ async function setupOffline(){
  }catch{updateOffline(unsupported)}
 }
 render();restoreRun();setupOffline();
-

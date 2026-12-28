@@ -364,3 +364,25 @@ legend{padding:0 0 10px}
  .hero:after{background:linear-gradient(90deg,#f4eee3 0%,#f5eee3b0 36%,transparent 66%)}
 }
 
+
+/* Let the same four steps work in both the library and the timer. */
+.practice-intro{color:var(--muted);margin-top:10px;line-height:1.55;text-wrap:pretty}
+.library .rows{margin-top:10px}
+.library .row b{font-weight:600}
+.library .row small{line-height:1.5}
+.practice-guide .accent{font-weight:550}
+.practice-guide ol{padding:0;list-style:none}
+.practice-guide li{position:relative;margin:0 0 16px;padding-left:40px;line-height:1.5;text-wrap:pretty}
+.practice-guide .step-number{background:var(--soft);color:var(--deep);font-size:.92rem;font-weight:600;display:grid;place-items:center;position:absolute;inset:0 auto auto 0;border-radius:50%;width:28px;height:28px}
+.practice-guide li strong{display:block;font-size:1rem;font-weight:650;line-height:1.5;margin-bottom:2px}
+.practice-guide .note{margin:17px 0 13px}
+.practice-guide .small{font-size:.9rem;overflow-wrap:anywhere}
+.source-list>div+div{border-top:1px solid var(--inner);padding-top:12px}
+.source-list .practice-source{color:var(--muted)}
+@media(max-width:740px){
+ .practice-layout{flex-direction:column}
+ .practice-guide li{padding-left:35px;margin-bottom:14px}
+ .practice-guide .step-number{width:26px;height:26px}
+ .modal-head h2{overflow-wrap:anywhere}
+ .practice-layout .row{gap:11px}
+}

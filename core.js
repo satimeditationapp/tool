@@ -1,5 +1,5 @@
 import {parseWriting,emptyWriting} from './poetry.js';
-import {practices,pauses,lookup} from './content.js';
+import {practices,pauses,lookup,historyItem,reflections,reflectionKey} from './content.js';
 export const pad=n=>String(n).padStart(2,'0');
 export const localDay=(d=new Date())=>[d.getFullYear(),pad(d.getMonth()+1),pad(d.getDate())].join('-');
 export const dateOf=day=>new Date(day+'T12:00:00');
@@ -13,9 +13,9 @@ export function span(sec){
 }
 export function schedule(first,today=localDay()){
  const age=Math.max(0,dayNumber(today)-dayNumber(first));
- const index=[0,4,6,1,3,7,5,2,8][age%9];
- const thought=Math.floor(age/9)%3;
- return {practice:practices[index],thought,key:index*3+thought,short:[0,1,2].map((offset)=>pauses[(Math.floor(age/3)*3+((age+offset)%3))%9])};
+ const practice=practices[age%practices.length];
+ const thought=Math.floor(age/practices.length)%practice.thoughts.length;
+ return {practice,thought,key:reflectionKey(practice,thought),short:[0,1,2].map(offset=>pauses[(Math.floor(age/3)*3+((age+offset)%3))%pauses.length])};
 }
 export function summary(log,today=localDay()){
  const days=new Set(log.map(x=>x.day));let at=days.has(today)?today:shift(today,-1),streak=0;
@@ -29,29 +29,33 @@ export function period(log,start,end){
 }
 export const displays=['Timer','Progress','Ensō','Blank'];
 export const newConfig=(id='breath')=>({practice:id,minutes:lookup(id).minutes,opening:true,closing:true,interval:0,voice:0,display:'Timer'});
-export const newData=()=>({format:'sati/2',writing:emptyWriting(),first:localDay(),theme:'System',awake:true,reminder:'08:00',last:newConfig(),log:[],presets:[],saved:[]});
+export const newData=()=>({format:'sati/3',writing:emptyWriting(),first:localDay(),theme:'System',awake:true,reminder:'08:00',last:newConfig(),log:[],presets:[],saved:[]});
 const range=(n,min,max)=>Number.isSafeInteger(n)&&n>=min&&n<=max;
 export function validConfig(c,short=false){
  return c&&Boolean((short?[...practices,...pauses]:practices).find(p=>p.id===c.practice))&&range(c.minutes,0,1440)&&typeof c.opening==='boolean'&&typeof c.closing==='boolean'&&range(c.interval,0,1440)&&(!c.interval||!c.minutes||c.interval<c.minutes)&&[0,1,2,3,5,10,15].includes(c.voice)&&displays.includes(c.display)&&(!c.voice||practices.some(p=>p.id===c.practice));
 }
 const clean=c=>({practice:c.practice,minutes:c.minutes,opening:c.opening,closing:c.closing,voice:c.voice,interval:c.interval,display:c.display});
+// Legacy timers retain all their options. Retired practices are never startable.
+export const isRetired=c=>!!historyItem(c?.practice)?.retired;
+export const savedConfig=c=>isRetired(c)?{...c,practice:'breath'}:c;
+export const validStored=c=>validConfig(savedConfig(c));
 export function parseBackup(raw){
  const bad=()=>{throw new Error('Choose a valid Sati backup. Your current records are unchanged.')};
  let p;try{p=JSON.parse(raw)}catch{bad()}
- if(!p||!['sati/1','sati/2'].includes(p.format)||!validDay(p.first)||!['Light','Dark','System'].includes(p.theme)||typeof p.awake!=='boolean'||typeof p.reminder!=='string'||!/^([01]\d|2[0-3]):[0-5]\d$/.test(p.reminder)||!validConfig(p.last))bad();
+ if(!p||!['sati/1','sati/2','sati/3'].includes(p.format)||!validDay(p.first)||!['Light','Dark','System'].includes(p.theme)||typeof p.awake!=='boolean'||typeof p.reminder!=='string'||!/^([01]\d|2[0-3]):[0-5]\d$/.test(p.reminder)||!validStored(p.last))bad();
  if(!Array.isArray(p.log)||!Array.isArray(p.presets)||!Array.isArray(p.saved))bad();
  let ids=new Set(),names=new Set();
  let log=p.log.map(l=>{
-   if(!l||typeof l.id!=='string'||!/^[a-zA-Z0-9-]{1,90}$/.test(l.id)||ids.has(l.id)||!validDay(l.day)||!range(l.start,0,8640000000000000)||!range(l.seconds,1,31536000)||!lookup(l.practice))bad();
+   if(!l||typeof l.id!=='string'||!/^[a-zA-Z0-9-]{1,90}$/.test(l.id)||ids.has(l.id)||!validDay(l.day)||!range(l.start,0,8640000000000000)||!range(l.seconds,1,31536000)||!historyItem(l.practice))bad();
    ids.add(l.id);return {id:l.id,practice:l.practice,day:l.day,start:l.start,seconds:l.seconds};
  });
  const presets=p.presets.map(c=>{
-  if(!validConfig(c)||typeof c.name!=='string'||!c.name.trim()||c.name.length>45||names.has(c.name))bad();
+  if(!validStored(c)||typeof c.name!=='string'||!c.name.trim()||c.name.length>45||names.has(c.name))bad();
   names.add(c.name);return {...clean(c),name:c.name}
  });
- if(!p.saved.every(n=>range(n,0,practices.length*3-1)))bad();
+ if(!p.saved.every(n=>range(n,0,p.format==='sati/3'?reflections.length-1:26)))bad();
  const writing=p.format==='sati/1'&&!('writing' in p)?emptyWriting():parseWriting(p.writing);
- return {format:'sati/2',writing,first:p.first,theme:p.theme,awake:p.awake,reminder:p.reminder,log,presets,saved:[...new Set(p.saved)],last:clean(p.last)};
+ return {format:'sati/3',writing,first:p.first,theme:p.theme,awake:p.awake,reminder:p.reminder,log,presets,saved:[...new Set(p.saved)],last:clean(savedConfig(p.last))};
 }
 // A meditation-only file predates the haiku journal. Preserve writing on restore.
 export function prepareRestore(raw){
@@ -89,4 +93,3 @@ export function nextCue(c,from=0){
  }
  return Infinity;
 }
-
