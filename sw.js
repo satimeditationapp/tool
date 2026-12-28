@@ -1,6 +1,6 @@
 // Scope the cache to this GitHub Pages path, even if several apps share a domain.
 const prefix='sati-'+self.registration.scope+'-';
-const version=prefix+'c267a17dd6e3';
+const version=prefix+'f5d1e48273d3';
 const urls=[
   "./app.js",
   "./assets/bold.woff",
@@ -33,7 +33,11 @@ const urls=[
   "./index.html",
   "./manifest.webmanifest",
   "./poetry.js",
-  "./sati.css"
+  "./review.css",
+  "./review.js",
+  "./sati.css",
+  "./year-art.js",
+  "./year.js"
 ];
 const allowed=new Set(urls.map(f=>new URL(f,self.registration.scope).href));
 self.addEventListener('install',e=>e.waitUntil((async()=>{

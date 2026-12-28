@@ -1,3 +1,4 @@
+import {makeReview,invitation,paintInvitation} from './review.js';
 import {createHaiku} from './haiku.js';
 import {icon as I,enso} from './icons.js';
 import {practices,pauses,verses,lookup,historyItem,sources,prompts,cueFile,reflections} from './content.js';
@@ -45,6 +46,16 @@ const details=(head,text,op,mark='')=>`<button class="row" data-do="${op}">${mar
 const toggle=(title,name,on)=>`<label class="toggle"><span>${title}</span><input type="checkbox" role="switch" data-field="${name}" ${on?'checked':''}></label>`;
 const tune=(cfg)=>`<span>${I('clock',18)} ${cfg.minutes?cfg.minutes+' min':'Open-ended'}</span><i></i><span>${I(cfg.voice?'voice':'bowl',19)} ${cfg.voice?'Spoken prompts':cfg.opening||cfg.closing||cfg.interval?'Bells only':'Silent'}</span>`;
 const haiku=createHaiku({state:()=>data.writing,commit:()=>persist(),canWrite:()=>!locked,dialog,closeSheet,say,safe,download});
+let reviewOrigin=null;
+const review=makeReview({main,getData:()=>data,download,close:(to)=>{
+ const origin=reviewOrigin;
+ if(!to&&origin&&window===window.top){window.history.back();return}
+ const destination=to||(origin?origin.hash.slice(1)||'today':'history');
+ window.history.replaceState(null,'','#'+destination);
+ reviewOrigin=null;render();window.scrollTo(0,origin?.y||0);
+ (main.querySelector('.yr-launch')||main).focus({preventScroll:true});
+}});
+const reviewHash=()=>/^#review(?:-(\d{4}))?$/.exec(location.hash);
 function route(){
  let hash=location.hash.slice(1);
  if(hash==='haiku'){current='mindfulness';tab='haiku';return}
@@ -58,7 +69,19 @@ function goto(to){
  if(current!==to)location.hash=to;
  else{render();window.scrollTo(0,0)}
 }
-window.addEventListener('hashchange',()=>{if(run)return;closeSheet();route();render();window.scrollTo(0,0);main.focus({preventScroll:true})});
+window.addEventListener('hashchange',e=>{
+ if(run)return;
+ const back=reviewOrigin;
+ if(reviewHash()&&e.oldURL&&['#today','#history',''].includes(new URL(e.oldURL).hash))
+   reviewOrigin={hash:new URL(e.oldURL).hash,y:window.scrollY};
+ if(!reviewHash())reviewOrigin=null;
+ closeSheet();render();
+ if(reviewHash())return;
+ if(back&&location.hash===back.hash){
+  window.scrollTo(0,back.y);
+  main.querySelector('.yr-launch')?.focus({preventScroll:true});
+ }else{window.scrollTo(0,0);main.focus({preventScroll:true})}
+});
 function header(){
  bar.innerHTML=`<div class="wrap bar"><a href="#today" class="brand" aria-label="Sati home">${enso}Sati</a>
  <nav aria-label="Main">${Object.entries(routes).map(([k,v])=>`<a href="#${k}" ${k===current?'aria-current="page"':''}>${I(k,21)}${v}</a>`).join('')}</nav>
@@ -67,10 +90,17 @@ function header(){
 function render(){
  if(run)return;
  if(today!==localDay()){if(selected===today)selected=localDay();if(statsDay===today)statsDay=localDay()}
- today=localDay();route();
+ today=localDay();
+ const reviewPath=reviewHash();
+ if(reviewPath){
+  bar.hidden=true;document.body.className='in-review';
+  review.open(Number(reviewPath[1]));return;
+ }
+ review.leave();route();
  document.body.className='';bar.hidden=false;header();
  document.title='Sati · '+(tab==='haiku'?'Haiku':routes[current]);
  main.innerHTML=`<div class="wrap page">${({today:home,meditate:meditate,mindfulness:mindfulness,history:historyView})[current]()}</div>`;
+ paintInvitation(main);
 }
 function dialog(title,inside,back=null,large=false){
  modalBack=back;
@@ -105,6 +135,7 @@ function home(){
  <h2>${p.title}</h2><div class="meta">${tune(cfg)}</div>
  <div class="actions">${btn('Begin practice','quick','primary','play')}${btn('Customize','custom','ghost','sliders')}</div>
  </div></section>
+ ${invitation(data,today,true)}
  <div class="duo">
  <section class="card reflection">${sprig}<div class="section-head"><h2>${I('book',23)}Daily reflection</h2>${iconButton(data.saved.includes(key)?'Remove saved reflection':'Save reflection','saveThought:'+key,data.saved.includes(key)?'saved':'save',21)}</div>
  <p class="saying">${reflection[1]}</p>
@@ -183,6 +214,7 @@ function historyView(){
  const group=period(data.log,s,e);
  return `<div class="page-head"><h1>History</h1><button class="text-link" data-do="todayLog">Today</button></div>
  <div class="summary"><div><span>Total practice</span><strong>${span(total)}</strong></div><div><span>Sessions</span><strong>${data.log.length}</strong></div><div><span>Current streak</span><strong>${plural(streak,'day')}</strong></div></div>
+ ${invitation(data,today)}
  <div class="duo history">
  <div class="card"><div class="section-head"><h2>${pretty(first,{month:'long',year:'numeric'})}</h2>
  <div class="actions">${iconButton('Previous month','month:-1','prev',18)}${first===changeMonth(today,0)?disabledNext():iconButton('Next month','month:1','next',18)}</div></div>
@@ -292,7 +324,7 @@ function about(){
  <div class="source-list">${practices.map(p=>`<div><b>${p.title}</b><br>${source(p.id)}</div>`).join('')}</div>
  <p class="small">The page numbers refer to the PDF editions. The walking article opens online. You can read all four guides offline.</p>
  <h3>About the audio</h3><p>Sati’s bell and spoken reminders are AI-generated. Each practice has three optional prompts, written for Sati. The recordings work offline.</p>
- <p class="small">The reflections, short exercises and everyday verses are original writing. Sati 1.2 · Lora and DM Sans use the SIL Open Font License.</p>`,settings,true);
+ <p class="small">The reflections, short exercises and everyday verses are original writing. Sati 1.3 · Lora and DM Sans use the SIL Open Font License.</p>`,settings,true);
 }
 function download(content,name,type){
  const a=document.createElement('a'),url=URL.createObjectURL(new Blob([content],{type}));
@@ -596,7 +628,7 @@ async function setupOffline(){
  const timer=setTimeout(()=>updateOffline('Still preparing offline access. Reopen online if needed.'),30000);
  function status(){
   if(registration.waiting){clearTimeout(timer);updateOffline('Update ready. Close all Sati windows and reopen to apply.');return}
-  if(registration.active?.state==='activated'){clearTimeout(timer);updateOffline('Ready offline · Guides, haiku, bell and voice included.')}
+  if(registration.active?.state==='activated'){clearTimeout(timer);updateOffline('Ready offline · Guides, haiku, year in review, bell and voice included.')}
  }
  registration.addEventListener('updatefound',()=>registration.installing?.addEventListener('statechange',status));
  registration.installing?.addEventListener('statechange',status);

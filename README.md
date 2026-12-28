@@ -1,14 +1,31 @@
-# Sati 1.2
+# Sati 1.3
 
 A personal meditation timer, Theravāda practice library and haiku journal. Sati runs at a domain root or under a GitHub Pages repository path. It needs no build or Sati account.
 
-## Update from 1.0 or 1.1
+## Year in review
+
+Choose **History → Year in review**, or open the usual site address ending in `/#review`. When records are available, Today also offers the current year's review in December and the previous year's in January.
+
+- Use the year at the top to revisit earlier years with saved entries. The current year runs through today. When the diary is empty, **View example** shows fictional data for a full year. Those records stay out of your diary and cannot be exported.
+- Choose **Begin review** for the story or **Summary** to go straight to the highlights. Swipe sideways, tap **Back** or **Next**, or use the left and right arrow keys. Use Home and End for the first and last pages. The replay icon starts over. The story waits for you and respects reduced-motion preferences.
+- With fewer entries you may see fewer pages. Every review with records includes an original Sati haiku. The selection uses the season of the month with the most practice days and your leading meditation, where available. For a writing-only year it uses the busiest month for new writing. Seasons follow the Northern Hemisphere. In a tie for busiest month the earliest one sets the season.
+- The last page offers **Save or share**. Check the preview, then choose **Save PNG** for a 1080 × 1350 image. On supported devices, **Share** opens the device’s sharing options. Only the displayed image is passed along, with no poem text, notes, personal locations or dates of individual sessions. Nothing is posted automatically.
+
+### How the numbers work
+
+Each recorded session counts once on its saved start date. The time total includes short exercises. Formal meditations are ranked separately by accumulated time. If there are only short exercises, the story highlights them instead. A practice day counts once, even with several sessions. The longest streak is confined to the selected calendar year. The monthly chart counts practice days.
+
+Time-of-day counts use the session start in the device's local time. Morning starts at 5 a.m., afternoon at noon, evening at 5 p.m. and night at 9 p.m. The review uses poems and fragments with text, by local creation date. An entry counts once even if it has many revisions. “Now complete” reflects its current status. Journal activity never adds meditation time.
+
+The review is generated locally from saved records, including those restored from older backups. It works offline and does not synchronize between browsers or addresses.
+
+## Update from 1.0, 1.1 or 1.2
 
 1. In the existing app, choose **Settings → Backup and restore → Download backup**. Keep the JSON file private.
-2. Replace the Sati site files at the same GitHub Pages address with the extracted contents of this ZIP. Include the entire new `audio` folder. The former `cue-00.mp3` through `cue-17.mp3` files are no longer needed. Leave browser storage intact.
-3. Open your usual site while online. Let it download the update, close every Sati window including the installed app, then reopen it. Check for four practices under **Meditate**. If the old version appears, refresh while online, check **Settings** for the update message and close all windows once more.
-4. Sati reads your existing history, haiku, settings, presets and bookmarks in the same browser at the same address. History keeps the original practice names. If your last timer used a removed practice, it opens with mindfulness of breathing and keeps your other settings. Open an affected preset to choose its replacement practice once.
-5. When moving devices or addresses, restore a backup in Sati 1.2. A 1.0 backup without a journal preserves the writing already on the device. Backups made by 1.1 and 1.2 include writing and revisions, and replace the destination journal on confirmation.
+2. Replace the Sati site files at the same GitHub Pages address with all the extracted contents of this ZIP. Copy the files and the full `assets` and `audio` folders together. Leave browser storage intact.
+3. Visit your usual site online and let it download the update. Close every Sati window including the installed app, then reopen it. Look for **Year in review** in **History**. If necessary, refresh online and check Settings for the update message.
+4. History, haiku, settings, presets and bookmarks use the same storage as before. If upgrading from before 1.2, history keeps the original practice names. If the last timer used a retired practice, it opens with mindfulness of breathing and keeps the other settings. Open affected presets once to choose a replacement practice.
+5. On a new device or address, restore a backup in Sati 1.3. A 1.0 backup without a journal preserves existing writing on the device. Backups from 1.1 and later include writing and replace the destination journal on confirmation.
 
 ## The four practices
 
@@ -62,9 +79,11 @@ Choose the bell on Today and pick a local time. Download the calendar file and *
 
 ## Back up before moving
 
-**Settings → Backup and restore → Download backup** saves history, presets, saved reflections, the full haiku journal and settings in a readable JSON file. Keep it private. Moving between browsers, installations, addresses or devices can give you a separate history. Use **Choose backup to restore** at the destination, check the counts, then confirm replacement. A 1.1 or 1.2 restore replaces the current data in that location. The app does not synchronize across devices. Restoring the saved reminder time does not install a calendar event or alarm.
+**Settings → Backup and restore → Download backup** saves history, presets, saved reflections, the full haiku journal and settings in a readable JSON file. Keep it private. Moving between browsers, installations, addresses or devices can give you a separate history. Use **Choose backup to restore** at the destination, check the counts, then confirm replacement. A restore from 1.1 or later replaces the current data in that location. The app does not synchronize across devices. Restoring the saved reminder time does not install a calendar event or alarm.
 
 ## Files and later changes
+
+- `year.js`, `review.js`, `year-art.js` and `review.css` build the annual review and its share image.
 
 - `app.js` handles screens, controls, audio, reminders and local storage.
 - `core.js` holds the schedule, clock, date calculations and backup validation.

@@ -1,5 +1,6 @@
 // Small, stroke-based marks for the interface.
 const art={
+share:'<circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="M8.6 10.5l6.8-4M8.6 13.5l6.8 4"/>',
 pen:'<path d="M3 21l4.5-1L21 6.5c.5-.5.5-1.5 0-2L19 2.6c-.5-.5-1.5-.5-2 0L3.9 16.1 3 21Zm11-15 4 4M4 16l4 4"/>',
 search:'<circle cx="10" cy="10" r="6.8"/><path d="M15 15l6 6"/>',
 download:'<path d="M12 3v12m-5-5 5 5 5-5M4 16v4h16v-4"/>',
@@ -43,4 +44,3 @@ export const enso = `<svg viewBox="0 0 100 100" class="enso" fill="currentColor"
 <path d="M81 21C65 10 42 13 28 29 15 44 18 65 30 75 17 61 18 43 30 30 43 15 63 14 81 21ZM3 55C0 23 31 0 54 4 25 4 5 29 3 55Zm80-32c9 11 12 29 5 45l5-7c4-14-1-32-10-38ZM19 84C43 109 83 96 94 63 84 93 44 104 19 84Z"/>
 <path opacity=".86" d="M85 29C90 69 56 97 27 75 51 98 88 78 91 49L90 37ZM79 21c-7-8-25-11-36-6 18-3 24 3 36 6Z"/>
 </svg>`;
-
